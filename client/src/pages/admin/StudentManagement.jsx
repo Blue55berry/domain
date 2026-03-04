@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import Navbar from '../../components/Navbar';
 import api from '../../utils/api';
 import { toast } from 'react-toastify';
-import { FiSearch, FiDownload, FiEye, FiX, FiCheckCircle, FiXCircle, FiCalendar, FiTarget } from 'react-icons/fi';
+import { FiSearch, FiDownload, FiEye, FiX, FiCheckCircle, FiXCircle, FiCalendar, FiTarget, FiTrash2 } from 'react-icons/fi';
 
 const StudentDetailsModal = ({ student, onClose }) => {
     if (!student) return null;
@@ -205,14 +205,8 @@ const StudentManagement = () => {
 
         // Difficulty Filter
         if (selectedDifficulty) {
-            // Difficulty field might not exist on old generated certs, assume 'Medium' if missing? 
-            // Or just check strictly. The prompt implies we want to filter by types/difficulty.
-            // Note: certificate object from API needs to include 'difficulty'. 
-            // Let's check if AdminController sends it.
-            // If the certificate object doesn't have it, we might need to update AdminController too.
-            // Proceeding assuming it will be there or checks against 'difficulty' mapping.
             filtered = filtered.filter(cert => {
-                const diff = cert.difficulty || 'medium'; // Default to medium if not set
+                const diff = cert.difficulty || 'medium';
                 return diff.toLowerCase() === selectedDifficulty.toLowerCase();
             });
         }
@@ -247,12 +241,25 @@ const StudentManagement = () => {
                 link.click();
                 link.remove();
             }
-
-            // Cleanup
-            // setTimeout(() => URL.revokeObjectURL(fileURL), 100); 
         } catch (error) {
             console.error('Download error:', error);
             toast.error('Failed to download certificate. ' + (error.response?.data?.message || ''));
+        }
+    };
+
+    const handleDeleteCertificate = async (studentId, certId) => {
+        if (!window.confirm('Are you sure you want to delete this certificate? This action cannot be undone.')) {
+            return;
+        }
+
+        try {
+            await api.delete(`/admin/certificates/${studentId}/${certId}`);
+            toast.success('Certificate deleted successfully');
+            fetchCertificates(); // Refresh the list
+            fetchStudents(); // Also refresh students to update counts
+        } catch (error) {
+            console.error('Delete error:', error);
+            toast.error('Failed to delete certificate: ' + (error.response?.data?.message || 'Server error'));
         }
     };
 
@@ -568,6 +575,13 @@ const StudentManagement = () => {
                                                                 title="Download Certificate"
                                                             >
                                                                 <FiDownload size={18} />
+                                                            </button>
+                                                            <button
+                                                                onClick={() => handleDeleteCertificate(cert.studentId, cert.certificateId)}
+                                                                className="text-rose-400 hover:text-rose-300 transition-colors p-2"
+                                                                title="Delete Certificate"
+                                                            >
+                                                                <FiTrash2 size={18} />
                                                             </button>
                                                         </div>
                                                     </td>

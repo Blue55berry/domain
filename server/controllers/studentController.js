@@ -473,10 +473,10 @@ exports.downloadCertificate = async (req, res) => {
         }
 
         const uploadPath = certificate.type === 'generated'
-            ? process.env.UPLOAD_PATH_CERTIFICATES
-            : process.env.UPLOAD_PATH_USER_CERTIFICATES;
+            ? process.env.UPLOAD_PATH_CERTIFICATES || 'uploads/certificates'
+            : process.env.UPLOAD_PATH_USER_CERTIFICATES || 'uploads/user_certificates';
 
-        const filePath = path.join(uploadPath, certificate.fileUrl);
+        const filePath = path.join(path.resolve(__dirname, '..'), uploadPath, certificate.fileUrl);
 
         if (!fs.existsSync(filePath)) {
             return res.status(404).json({

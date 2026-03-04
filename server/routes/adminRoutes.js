@@ -12,6 +12,7 @@ const {
     deleteDomain,
     importDomainQuestions,
     downloadCertificate,
+    deleteCertificate,
     getDashboardStats
 } = require('../controllers/adminController');
 const { protect, authorize } = require('../middleware/authMiddleware');
@@ -42,5 +43,6 @@ router.put('/domains/:id', updateDomain);
 router.delete('/domains/:id', deleteDomain);
 router.post('/domains/:id/import', uploadDocument.single('file'), importDomainQuestions);
 router.get('/certificates/download/:studentId/:certificateId', downloadCertificate);
+router.delete('/certificates/:studentId/:certificateId', deleteCertificate);
 
 module.exports = router;

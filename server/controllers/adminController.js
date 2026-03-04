@@ -610,6 +610,65 @@ exports.downloadCertificate = async (req, res) => {
     }
 };
 
+// @desc    Delete student certificate
+// @route   DELETE /api/admin/certificates/:studentId/:certificateId
+// @access  Private (Admin)
+exports.deleteCertificate = async (req, res) => {
+    try {
+        const user = await User.findById(req.params.studentId);
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: 'Student not found'
+            });
+        }
+
+        const certificate = user.certificates.id(req.params.certificateId);
+        if (!certificate) {
+            return res.status(404).json({
+                success: false,
+                message: 'Certificate not found'
+            });
+        }
+
+        // Delete the file from filesystem
+        const path = require('path');
+        const fs = require('fs');
+
+        const uploadPath = certificate.type === 'generated'
+            ? process.env.UPLOAD_PATH_CERTIFICATES || 'uploads/certificates'
+            : process.env.UPLOAD_PATH_USER_CERTIFICATES || 'uploads/user-certificates';
+
+
+        const filePath = path.join(path.resolve(__dirname, '..'), uploadPath, certificate.fileUrl);
+
+        if (fs.existsSync(filePath)) {
+            try {
+                fs.unlinkSync(filePath);
+            } catch (fsError) {
+                console.error(`Failed to delete certificate file at ${filePath}:`, fsError);
+                // Continue with DB deletion even if file deletion fails
+            }
+        }
+
+        // Remove from user certificates array
+        user.certificates.pull(req.params.certificateId);
+        await user.save();
+
+        res.status(200).json({
+            success: true,
+            message: 'Certificate deleted successfully'
+        });
+    } catch (error) {
+        console.error('Admin delete certificate error:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Error deleting certificate',
+            error: error.message
+        });
+    }
+};
+
 exports.getDashboardStats = async (req, res) => {
     try {
         const totalStudents = await User.countDocuments({ role: 'student' });

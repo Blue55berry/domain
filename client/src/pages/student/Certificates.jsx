@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import Navbar from '../../components/Navbar';
 import api from '../../utils/api';
 import { toast } from 'react-toastify';
-import { FiDownload, FiUpload } from 'react-icons/fi';
+import { FiDownload, FiUpload, FiEye } from 'react-icons/fi';
 
 const Certificates = () => {
     const [certificates, setCertificates] = useState([]);
@@ -26,7 +26,13 @@ const Certificates = () => {
     };
 
     const handleFileChange = (e) => {
-        setUploadData({ ...uploadData, file: e.target.files[0] });
+        const file = e.target.files[0];
+        if (file && file.type !== 'application/pdf') {
+            toast.error('Only PDF files are allowed');
+            e.target.value = null;
+            return;
+        }
+        setUploadData({ ...uploadData, file });
     };
 
     const handleUpload = async (e) => {
@@ -56,20 +62,25 @@ const Certificates = () => {
         }
     };
 
-    const handleDownload = async (certId) => {
+    const handleDownload = async (certId, view = false) => {
         try {
-            const response = await api.get(`/student/certificates/download/${certId}`, {
+            const response = await api.get(`/student/certificates/download/${certId}${view ? '?view=true' : ''}`, {
                 responseType: 'blob'
             });
-            const url = window.URL.createObjectURL(new Blob([response.data]));
-            const link = document.createElement('a');
-            link.href = url;
-            link.setAttribute('download', `certificate_${certId}.pdf`);
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
+            const url = window.URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
+
+            if (view) {
+                window.open(url, '_blank');
+            } else {
+                const link = document.createElement('a');
+                link.href = url;
+                link.setAttribute('download', `certificate_${certId}.pdf`);
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+            }
         } catch (error) {
-            toast.error('Failed to download certificate');
+            toast.error('Failed to ' + (view ? 'view' : 'download') + ' certificate');
         }
     };
 
@@ -110,13 +121,13 @@ const Certificates = () => {
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-slate-300 mb-2">
-                                        Certificate File (PDF, JPG, PNG)
+                                        Certificate File (PDF only)
                                     </label>
                                     <div className="relative">
                                         <input
                                             type="file"
                                             onChange={handleFileChange}
-                                            accept=".pdf,.jpg,.jpeg,.png"
+                                            accept=".pdf"
                                             className="w-full bg-slate-800/50 border border-slate-700 rounded-lg px-4 py-2 text-slate-300 file:mr-4 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-700 transition-all cursor-pointer"
                                         />
                                     </div>
@@ -160,8 +171,8 @@ const Certificates = () => {
                                         {cert.difficulty && (
                                             <div className="mb-2">
                                                 <span className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${cert.difficulty === 'easy' ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' :
-                                                        cert.difficulty === 'hard' ? 'bg-rose-500/10 border-rose-500/30 text-rose-400' :
-                                                            'bg-amber-500/10 border-amber-500/30 text-amber-400'
+                                                    cert.difficulty === 'hard' ? 'bg-rose-500/10 border-rose-500/30 text-rose-400' :
+                                                        'bg-amber-500/10 border-amber-500/30 text-amber-400'
                                                     }`}>
                                                     {cert.difficulty.charAt(0).toUpperCase() + cert.difficulty.slice(1)} Level
                                                 </span>
@@ -172,13 +183,22 @@ const Certificates = () => {
                                             <p className="text-xs text-slate-500 mb-6 font-mono">ID: {cert.certificateId.substring(0, 8)}...</p>
                                         )}
 
-                                        <button
-                                            onClick={() => handleDownload(cert._id)}
-                                            className="w-full py-2.5 bg-slate-700 hover:bg-slate-600 text-white rounded-lg flex items-center justify-center space-x-2 transition-all group-hover:shadow-lg group-hover:bg-blue-600"
-                                        >
-                                            <FiDownload />
-                                            <span>Download PDF</span>
-                                        </button>
+                                        <div className="flex space-x-2">
+                                            <button
+                                                onClick={() => handleDownload(cert._id, true)}
+                                                className="flex-1 py-2.5 bg-slate-700 hover:bg-slate-600 text-white rounded-lg flex items-center justify-center space-x-2 transition-all group-hover:shadow-lg group-hover:bg-blue-600"
+                                            >
+                                                <FiEye />
+                                                <span>View</span>
+                                            </button>
+                                            <button
+                                                onClick={() => handleDownload(cert._id, false)}
+                                                className="flex-1 py-2.5 bg-slate-800 hover:bg-slate-700 text-white rounded-lg flex items-center justify-center space-x-2 transition-all group-hover:shadow-lg border border-slate-700"
+                                            >
+                                                <FiDownload />
+                                                <span>Download</span>
+                                            </button>
+                                        </div>
                                     </div>
                                 </div>
                             ))}
